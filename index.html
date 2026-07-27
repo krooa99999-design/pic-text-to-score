@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เครื่องมือรวมข้อมูลผลงาน — AI Content Creator Challenge 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --sky-deep:#1F6FB2; --sky:#5DADE2; --sky-pale:#EAF4FC;
+    --gold:#C9A227; --cream:#FBF9F4; --ink:#1B2A41; --muted:#5B7083;
+    --line:#DCE7F0; --white:#FFFFFF; --ok:#2E8B57; --warn:#B5461F;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Sarabun',sans-serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, #eef7ff 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, #fffdf3 0%, transparent 55%),
+      var(--cream);
+    color:var(--ink); min-height:100vh; padding-bottom:80px;
+  }
+  h1,h2,h3{font-family:'Mitr',sans-serif;}
+
+  header.hero{
+    position:relative; padding:52px 24px 36px; text-align:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, #ffffff 0%, var(--sky-pale) 140%);
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.06em;
+    color:var(--sky-deep);background:#fff;border:1px solid var(--sky);border-radius:999px;
+    padding:6px 16px;font-weight:600;
+  }
+  .eyebrow svg{width:14px;height:14px;flex:none;}
+  h1.title{margin:18px auto 8px;max-width:680px;font-size:clamp(24px,4vw,34px);font-weight:700;line-height:1.3;}
+  .subtitle{color:var(--muted);font-size:15.5px;max-width:560px;margin:0 auto;}
+  .tagline{margin-top:12px;font-family:'Mitr',sans-serif;font-weight:500;color:var(--sky-deep);font-size:14.5px;}
+  .jasmine-row{display:flex;justify-content:center;gap:14px;margin-top:18px;opacity:.9;}
+  .jasmine-row svg{width:20px;height:20px;}
+
+  main{max-width:820px;margin:0 auto;padding:0 20px;}
+  .card{
+    background:var(--white);border:1px solid var(--line);border-radius:18px;
+    padding:26px;margin-top:26px;box-shadow:0 12px 30px -18px rgba(31,111,178,.25);
+  }
+
+  .upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:600px){.upload-grid{grid-template-columns:1fr;}}
+  .upload-box{
+    border:1.8px dashed var(--sky);border-radius:16px;padding:30px 18px;text-align:center;
+    background:var(--sky-pale);cursor:pointer;transition:.15s;position:relative;min-height:150px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .upload-box.filled{border-style:solid;border-color:var(--ok);background:#F1F9F3;}
+  .upload-box:hover{background:#e2f0fb;}
+  .upload-box input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .upload-icon{font-size:30px;}
+  .upload-title{font-weight:600;font-size:15px;margin-top:8px;}
+  .upload-sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .upload-thumb{width:100%;height:90px;object-fit:cover;border-radius:10px;margin-bottom:8px;}
+  .upload-filename{font-size:12.5px;font-weight:600;word-break:break-all;padding:0 6px;}
+  .upload-status{font-size:11.5px;margin-top:4px;}
+  .upload-status.ok{color:var(--ok);font-weight:600;}
+  .upload-status.warn{color:var(--warn);font-weight:600;}
+  .upload-status.busy{color:var(--sky-deep);font-weight:600;}
+
+  .progress-wrap{margin-top:22px;display:none;}
+  .progress-wrap.show{display:block;}
+  .progress-label{font-size:13.5px;color:var(--sky-deep);font-weight:600;text-align:center;margin-bottom:10px;}
+  .progress-bar{height:8px;border-radius:99px;background:var(--sky-pale);overflow:hidden;}
+  .progress-bar > div{height:100%;background:linear-gradient(90deg,var(--sky),var(--sky-deep));width:0%;transition:width .3s;}
+
+  .result-card{margin-top:26px;display:none;}
+  .result-card.show{display:block;}
+  .result-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .result-head .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;}
+  .result-title{font-weight:700;font-size:17px;}
+
+  #textPreview{
+    width:100%;min-height:160px;font-size:12.5px;line-height:1.65;border:1px solid var(--line);
+    border-radius:10px;padding:14px;resize:vertical;background:var(--sky-pale);
+  }
+  .btn-row{display:flex;gap:12px;margin-top:16px;}
+  @media(max-width:560px){.btn-row{flex-direction:column;}}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--sky-deep);color:#fff;border:none;border-radius:11px;padding:14px 22px;
+    font-family:'Mitr',sans-serif;font-weight:500;font-size:15px;cursor:pointer;
+    transition:transform .1s;width:100%;box-shadow:0 10px 22px -10px rgba(31,111,178,.55);
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:disabled{background:#B7C4D0;box-shadow:none;cursor:not-allowed;transform:none;}
+  .btn.secondary{background:#fff;color:var(--sky-deep);border:1.5px solid var(--sky);box-shadow:none;}
+
+  .empty-note{font-size:13px;color:var(--muted);text-align:center;margin-top:18px;}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;padding:0 20px;}
+  footer .flower{width:16px;height:16px;vertical-align:-3px;margin:0 4px;}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;
+    opacity:0;transition:.25s;pointer-events:none;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);
+    max-width:80vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="jasmine" viewBox="0 0 40 40">
+    <g fill="#ffffff" stroke="#C9A227" stroke-width="1">
+      <ellipse cx="20" cy="10" rx="6" ry="9"/>
+      <ellipse cx="20" cy="10" rx="6" ry="9" transform="rotate(72 20 20)"/>
+      <ellipse cx="20" cy="10" rx="6" ry="9" transform="rotate(144 20 20)"/>
+      <ellipse cx="20" cy="10" rx="6" ry="9" transform="rotate(216 20 20)"/>
+      <ellipse cx="20" cy="10" rx="6" ry="9" transform="rotate(288 20 20)"/>
+    </g>
+    <circle cx="20" cy="20" r="3.4" fill="#C9A227"/>
+  </symbol>
+</svg>
+
+<header class="hero">
+  <span class="eyebrow"><svg viewBox="0 0 40 40"><use href="#jasmine"/></svg> AI Content Creator Challenge 2026</span>
+  <h1 class="title">วางภาพผลงาน + ไฟล์ข้อมูล แล้วประมวลผลทันที</h1>
+  <p class="subtitle">แนบภาพผลงานและไฟล์ Prompt/แนวคิด (PDF หรือ Word) ระบบจะดึงข้อความจริงและรวมกับเกณฑ์การให้คะแนน สร้างเป็น PDF ฉบับเดียวให้อัตโนมัติ</p>
+  <p class="tagline">— รักแม่...ไม่มีที่สิ้นสุด —</p>
+  <div class="jasmine-row">
+    <svg viewBox="0 0 40 40"><use href="#jasmine"/></svg>
+    <svg viewBox="0 0 40 40"><use href="#jasmine"/></svg>
+    <svg viewBox="0 0 40 40"><use href="#jasmine"/></svg>
+  </div>
+  <p style="font-size:11.5px;color:var(--muted);margin-top:14px;">ทำงานในเบราว์เซอร์ทั้งหมด ไม่มีการเรียกใช้ AI API ใด ๆ</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="upload-grid">
+      <div>
+        <div class="upload-box" id="imgBox">
+          <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp">
+          <div id="imgBoxInner">
+            <div class="upload-icon">🖼️</div>
+            <div class="upload-title">วางภาพผลงาน</div>
+            <div class="upload-sub">JPG, PNG, WEBP</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="upload-box" id="docBox">
+          <input type="file" id="docInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+          <div id="docBoxInner">
+            <div class="upload-icon">📄</div>
+            <div class="upload-title">วางไฟล์ข้อมูล</div>
+            <div class="upload-sub">PDF หรือ Word (.pdf / .docx)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label" id="progressLabel">กำลังประมวลผล...</div>
+      <div class="progress-bar"><div id="progressBar"></div></div>
+    </div>
+
+    <div class="empty-note" id="emptyNote">วางไฟล์ทั้งสองช่องด้านบน ระบบจะเริ่มประมวลผลให้อัตโนมัติ</div>
+  </section>
+
+  <section class="card result-card" id="resultCard">
+    <div class="result-head"><div class="dot"></div><div class="result-title">ประมวลผลสำเร็จ — พร้อมดาวน์โหลด</div></div>
+    <div style="font-size:13px;font-weight:600;color:var(--sky-deep);margin-bottom:6px;">ข้อความที่ดึงได้จากไฟล์</div>
+    <textarea id="textPreview" readonly></textarea>
+    <div class="btn-row">
+      <button class="btn" id="downloadPdfBtn">⬇️ ดาวน์โหลด PDF</button>
+      <button class="btn secondary" id="downloadTxtBtn">⬇️ ดาวน์โหลดข้อความ (.txt)</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <svg class="flower" viewBox="0 0 40 40"><use href="#jasmine"/></svg>
+  AI Content Creator Challenge 2026 · รักแม่...ไม่มีที่สิ้นสุด
+  <svg class="flower" viewBox="0 0 40 40"><use href="#jasmine"/></svg>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<div id="reportRoot" style="position:fixed;left:-99999px;top:0;width:794px;background:#fff;"></div>
+
+<script>
+/* ---------------- rubric data ---------------- */
+const RUBRIC = [
+{ title:"1. แนวคิดและความสอดคล้องกับหัวข้อ", max:20, levels:[
+  ["1","แนวคิดไม่สอดคล้องกับหัวข้อที่กำหนด ขาดประเด็นสำคัญ และไม่สามารถสื่อสารวัตถุประสงค์ของผลงานได้"],
+  ["1.5","มีแนวคิดเกี่ยวข้องกับหัวข้อเพียงเล็กน้อย แต่ยังไม่ชัดเจนและขาดความเชื่อมโยง"],
+  ["2","แนวคิดสอดคล้องกับหัวข้อบางส่วน แต่ยังไม่สามารถนำเสนอประเด็นได้อย่างชัดเจน"],
+  ["2.5","แนวคิดสอดคล้องกับหัวข้อในระดับพอใช้ มีประเด็นหลัก แต่ยังขาดความลึกหรือความต่อเนื่อง"],
+  ["3","แนวคิดสอดคล้องกับหัวข้ออย่างชัดเจน มีสาระสำคัญครบถ้วน และสามารถเข้าใจเจตนาของผู้สร้างได้"],
+  ["3.5","แนวคิดมีความสอดคล้องค่อนข้างดี มีการตีความหัวข้อที่น่าสนใจและมีรายละเอียดมากกว่าระดับทั่วไป"],
+  ["4","แนวคิดสอดคล้องกับหัวข้ออย่างดี มีความชัดเจน มีเหตุผล และนำเสนอประเด็นได้อย่างมีคุณค่า"],
+  ["4.5","แนวคิดมีความโดดเด่น ลึกซึ้ง และตีความหัวข้อได้อย่างน่าสนใจ สามารถสร้างความแตกต่างจากผลงานทั่วไป"],
+  ["5","แนวคิดยอดเยี่ยม สอดคล้องกับหัวข้ออย่างลึกซึ้งและโดดเด่น มีมุมมองใหม่ มีความหมาย และถ่ายทอดสารสำคัญได้อย่างทรงพลัง"]
+]},
+{ title:"2. ความคิดสร้างสรรค์", max:20, levels:[
+  ["1","ขาดความคิดสร้างสรรค์ ใช้แนวคิดทั่วไปหรือเลียนแบบรูปแบบที่มีอยู่"],
+  ["1.5","มีความพยายามสร้างสรรค์เล็กน้อย แต่ยังไม่เห็นเอกลักษณ์ของผู้สร้าง"],
+  ["2","มีแนวคิดสร้างสรรค์บางส่วน แต่ยังไม่โดดเด่นหรือแตกต่างจากผลงานทั่วไป"],
+  ["2.5","มีความคิดสร้างสรรค์ในระดับพอใช้ มีแนวคิดที่น่าสนใจ แต่ยังขาดความแปลกใหม่"],
+  ["3","มีความคิดสร้างสรรค์ชัดเจน มีการนำเสนอแนวคิดที่น่าสนใจและมีเอกลักษณ์ในระดับหนึ่ง"],
+  ["3.5","มีความคิดสร้างสรรค์ค่อนข้างดี มีการผสมผสานแนวคิดและองค์ประกอบต่าง ๆ ได้อย่างน่าสนใจ"],
+  ["4","มีความคิดสร้างสรรค์โดดเด่น มีแนวทางการนำเสนอที่แตกต่างและมีเอกลักษณ์"],
+  ["4.5","มีความคิดสร้างสรรค์สูงมาก สามารถสร้างแนวคิดใหม่หรือมุมมองใหม่ที่โดดเด่นและน่าจดจำ"],
+  ["5","มีความคิดสร้างสรรค์ยอดเยี่ยม มีความแปลกใหม่อย่างชัดเจน มีเอกลักษณ์สูง และแสดงให้เห็นถึงจินตนาการและความคิดริเริ่มระดับโดดเด่น"]
+]},
+{ title:"3. องค์ประกอบศิลป์และความสวยงาม", max:20, levels:[
+  ["1","องค์ประกอบภาพไม่เหมาะสม ภาพไม่สวยงาม มีข้อผิดพลาดมาก และขาดความเป็นเอกภาพ"],
+  ["1.5","มีองค์ประกอบบางส่วนที่เหมาะสม แต่ยังมีปัญหาด้านการจัดวาง แสง สี หรือสัดส่วนอย่างชัดเจน"],
+  ["2","องค์ประกอบอยู่ในระดับต่ำ มีความสวยงามบางส่วน แต่ยังขาดความสมดุลและความกลมกลืน"],
+  ["2.5","องค์ประกอบโดยรวมพอใช้ มีการจัดวางที่เหมาะสมบางส่วน แต่ยังมีจุดที่ต้องปรับปรุง"],
+  ["3","องค์ประกอบภาพเหมาะสม มีความสมดุล แสง สี และการจัดวางอยู่ในระดับมาตรฐาน"],
+  ["3.5","องค์ประกอบค่อนข้างดี มีความกลมกลืนและสวยงาม สามารถดึงดูดความสนใจได้"],
+  ["4","องค์ประกอบศิลป์มีคุณภาพดี มีการจัดวาง แสง สี มิติ และความสมดุลอย่างเหมาะสม"],
+  ["4.5","มีความสวยงามโดดเด่น องค์ประกอบภาพมีความเป็นมืออาชีพ มีเอกภาพและสร้างความประทับใจ"],
+  ["5","องค์ประกอบศิลป์ยอดเยี่ยม มีความสมดุล กลมกลืน สวยงาม และเป็นมืออาชีพสูง ทั้งการจัดวาง แสง สี มิติ รายละเอียด และความสอดคล้องของภาพโดยรวม"]
+]},
+{ title:"4. เทคนิคการใช้ AI", max:15, levels:[
+  ["1","ใช้ AI ในระดับพื้นฐานมาก ผลงานมีข้อผิดพลาดจาก AI จำนวนมาก และขาดการควบคุมคุณภาพ"],
+  ["1.5","ใช้ AI ได้เพียงเล็กน้อย มีการปรับแต่งน้อย และยังพบข้อผิดพลาดอย่างชัดเจน"],
+  ["2","ใช้เครื่องมือ AI ได้ในระดับพื้นฐาน แต่ยังขาดทักษะในการควบคุมผลลัพธ์"],
+  ["2.5","ใช้ AI ได้พอใช้ มีการปรับปรุงผลงานบางส่วน แต่ยังไม่สามารถควบคุมผลลัพธ์ได้อย่างสม่ำเสมอ"],
+  ["3","ใช้ AI ได้เหมาะสม สามารถสร้างผลงานตามแนวคิดและควบคุมผลลัพธ์ได้ในระดับมาตรฐาน"],
+  ["3.5","มีทักษะการใช้ AI ค่อนข้างดี สามารถปรับแก้และพัฒนาผลงานให้มีคุณภาพสูงขึ้น"],
+  ["4","ใช้ AI อย่างมีประสิทธิภาพ มีการควบคุมและปรับแต่งผลลัพธ์อย่างเป็นระบบ"],
+  ["4.5","มีทักษะการใช้ AI ในระดับสูง สามารถผสมผสานเครื่องมือหรือเทคนิคต่าง ๆ เพื่อสร้างผลงานที่โดดเด่น"],
+  ["5","ใช้ AI อย่างเชี่ยวชาญและสร้างสรรค์ สามารถควบคุมกระบวนการตั้งแต่การวางแนวคิด การสร้าง การปรับแก้ และการพัฒนาผลงานจนได้ผลลัพธ์ระดับมืออาชีพ"]
+]},
+{ title:"5. คุณภาพของ Prompt", max:15, levels:[
+  ["1","Prompt สั้นหรือคลุมเครือมาก ขาดรายละเอียด ไม่สามารถกำหนดผลลัพธ์ที่ต้องการได้"],
+  ["1.5","Prompt มีรายละเอียดเพียงเล็กน้อย และผลลัพธ์ที่ได้ไม่ตรงกับความต้องการ"],
+  ["2","Prompt มีโครงสร้างพื้นฐาน แต่ยังขาดรายละเอียดสำคัญ เช่น รูปแบบ องค์ประกอบ หรืออารมณ์"],
+  ["2.5","Prompt มีรายละเอียดพอสมควร แต่ยังขาดความชัดเจนในการควบคุมผลลัพธ์"],
+  ["3","Prompt มีความชัดเจน ระบุองค์ประกอบสำคัญและสามารถสร้างผลงานตามแนวคิดได้"],
+  ["3.5","Prompt มีโครงสร้างดี ระบุรายละเอียดด้านภาพ องค์ประกอบ สไตล์ และอารมณ์ได้เหมาะสม"],
+  ["4","Prompt มีคุณภาพดี มีความละเอียด ชัดเจน และสามารถควบคุมผลลัพธ์ให้ตรงตามแนวคิดได้อย่างมีประสิทธิภาพ"],
+  ["4.5","Prompt มีความละเอียดสูง มีการกำหนดองค์ประกอบ เทคนิค สไตล์ แสง สี มุมมอง และอารมณ์อย่างเป็นระบบ"],
+  ["5","Prompt มีคุณภาพยอดเยี่ยม มีโครงสร้างเป็นระบบ ละเอียดแม่นยำ สื่อสารความต้องการได้ครบถ้วน และแสดงให้เห็นถึงทักษะ Prompt Engineering ระดับสูง สามารถสร้างผลลัพธ์ที่ตรงตามแนวคิดอย่างโดดเด่น"]
+]},
+{ title:"6. การสื่อสารและผลกระทบทางอารมณ์", max:10, levels:[
+  ["1","ไม่สามารถสื่อสารสาระหรืออารมณ์ที่ต้องการได้ ผู้ชมไม่เข้าใจความหมายของผลงาน"],
+  ["1.5","สื่อสารได้เพียงเล็กน้อย และสร้างความรู้สึกหรืออารมณ์ร่วมได้น้อยมาก"],
+  ["2","สื่อสารประเด็นได้บางส่วน แต่ยังขาดพลังและไม่สามารถสร้างอารมณ์ร่วมได้ชัดเจน"],
+  ["2.5","สามารถสื่อสารสาระสำคัญได้ในระดับหนึ่ง และสร้างความรู้สึกได้บ้าง"],
+  ["3","สื่อสารแนวคิดได้ชัดเจน ผู้ชมเข้าใจสารสำคัญและเกิดความรู้สึกตามที่ผลงานต้องการ"],
+  ["3.5","สื่อสารได้ดี มีพลังทางอารมณ์ และสามารถสร้างความสนใจแก่ผู้ชมได้"],
+  ["4","สื่อสารได้อย่างมีประสิทธิภาพ สร้างอารมณ์ร่วมและความประทับใจแก่ผู้ชมได้อย่างชัดเจน"],
+  ["4.5","มีพลังในการสื่อสารสูง สามารถกระตุ้นความรู้สึก ความคิด หรือแรงบันดาลใจแก่ผู้ชมได้อย่างโดดเด่น"],
+  ["5","สื่อสารได้ยอดเยี่ยมและทรงพลัง ถ่ายทอดสารและอารมณ์ได้ลึกซึ้ง ทำให้ผู้ชมเกิดความรู้สึกร่วม จดจำ และได้รับผลกระทบทางอารมณ์อย่างชัดเจน"]
+]}
+];
+
+let state = { imgFile:null, imgDataUrl:null, docFile:null, docText:"", docMeta:"", imgReady:false, docReady:false, processed:false };
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function setProgress(pct,label){
+  const wrap=document.getElementById('progressWrap');
+  wrap.classList.add('show');
+  document.getElementById('progressBar').style.width=pct+"%";
+  document.getElementById('progressLabel').textContent=label;
+  document.getElementById('emptyNote').style.display='none';
+}
+function hideProgress(){ document.getElementById('progressWrap').classList.remove('show'); }
+
+/* ---------- image upload ---------- */
+document.getElementById('imgInput').addEventListener('change', (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  state.imgFile=f;
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    state.imgDataUrl=ev.target.result;
+    state.imgReady=true;
+    const box=document.getElementById('imgBox');
+    box.classList.add('filled');
+    document.getElementById('imgBoxInner').innerHTML =
+      `<img class="upload-thumb" src="${ev.target.result}"><div class="upload-filename">${f.name}</div><div class="upload-status ok">✓ พร้อมแล้ว</div>`;
+    maybeAutoProcess();
+  };
+  reader.readAsDataURL(f);
+});
+
+/* ---------- doc upload (pdf or docx) ---------- */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+document.getElementById('docInput').addEventListener('change', async (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  state.docFile=f; state.docReady=false; state.docText=""; state.processed=false;
+  const box=document.getElementById('docBox');
+  const inner=document.getElementById('docBoxInner');
+  box.classList.remove('filled');
+  inner.innerHTML = `<div class="upload-icon">📄</div><div class="upload-filename">${f.name}</div><div class="upload-status busy">กำลังดึงข้อความ...</div>`;
+
+  const isDocx = /\.docx$/i.test(f.name) || f.type.includes('officedocument.wordprocessingml');
+  const isPdf = /\.pdf$/i.test(f.name) || f.type==='application/pdf';
+
+  try{
+    const buf = await f.arrayBuffer();
+    let text = "";
+    let meta = "";
+    if(isPdf){
+      const doc = await pdfjsLib.getDocument({data:buf}).promise;
+      for(let i=1;i<=doc.numPages;i++){
+        const page = await doc.getPage(i);
+        const content = await page.getTextContent();
+        text += `\n\n[หน้า ${i}]\n` + content.items.map(it=>it.str).join(" ");
+      }
+      meta = `PDF · ${doc.numPages} หน้า`;
+    } else if(isDocx){
+      const result = await mammoth.extractRawText({arrayBuffer:buf});
+      text = result.value;
+      meta = "ไฟล์ Word (.docx)";
+    } else {
+      throw new Error("รองรับเฉพาะไฟล์ .pdf หรือ .docx เท่านั้น");
+    }
+    text = text.trim();
+    state.docText = text;
+    state.docMeta = meta;
+    state.docReady = true;
+    if(text.length===0){
+      inner.innerHTML = `<div class="upload-icon">📄</div><div class="upload-filename">${f.name}</div><div class="upload-status warn">⚠ ไม่พบข้อความในไฟล์ (${meta})</div>`;
+    }else{
+      box.classList.add('filled');
+      inner.innerHTML = `<div class="upload-icon">📄</div><div class="upload-filename">${f.name}</div><div class="upload-status ok">✓ ดึงข้อความสำเร็จ · ${meta} · ${text.length.toLocaleString()} ตัวอักษร</div>`;
+    }
+  }catch(err){
+    console.error(err);
+    inner.innerHTML = `<div class="upload-icon">📄</div><div class="upload-filename">${f.name}</div><div class="upload-status warn">⚠ อ่านไฟล์ไม่สำเร็จ: ${err.message}</div>`;
+    state.docReady=false;
+  }
+  maybeAutoProcess();
+});
+
+function maybeAutoProcess(){
+  if(state.imgReady && state.docReady && !state.processed){
+    processNow();
+  }
+}
+
+/* ---------------- build report + pdf ---------------- */
+function buildReportHTML(){
+  const rubricRowsHTML = RUBRIC.map(cat=>{
+    const levelRows = cat.levels.map(([lvl,desc])=>`
+      <tr>
+        <td style="width:60px;text-align:center;font-weight:600;border:1px solid #DCE7F0;padding:6px 8px;">${lvl}</td>
+        <td style="border:1px solid #DCE7F0;padding:6px 10px;">${desc}</td>
+      </tr>`).join("");
+    return `
+      <div style="margin-top:18px;">
+        <div style="background:#1F6FB2;color:#fff;font-family:'Mitr',sans-serif;font-weight:600;font-size:14px;padding:8px 12px;border-radius:8px 8px 0 0;">
+          ${cat.title} — คะแนนเต็ม ${cat.max}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;">${levelRows}</table>
+      </div>`;
+  }).join("");
+
+  const summaryRows = RUBRIC.map(cat=>`
+    <tr>
+      <td style="border:1px solid #DCE7F0;padding:7px 10px;">${cat.title}</td>
+      <td style="border:1px solid #DCE7F0;padding:7px 10px;text-align:center;">${cat.max}</td>
+      <td style="border:1px solid #DCE7F0;padding:7px 10px;"></td>
+      <td style="border:1px solid #DCE7F0;padding:7px 10px;"></td>
+    </tr>`).join("");
+  const totalMax = RUBRIC.reduce((s,c)=>s+c.max,0);
+
+  const docTextHTML = state.docText
+    ? state.docText.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>")
+    : "<em>(ไม่พบข้อความที่ดึงได้จากไฟล์)</em>";
+
+  return `
+  <div style="font-family:'Sarabun',sans-serif;color:#1B2A41;padding:36px;">
+    <div style="text-align:center;border-bottom:3px solid #C9A227;padding-bottom:16px;margin-bottom:22px;">
+      <div style="font-family:'Mitr',sans-serif;font-size:13px;color:#1F6FB2;font-weight:600;">AI Content Creator Challenge 2026</div>
+      <div style="font-family:'Mitr',sans-serif;font-size:20px;font-weight:700;margin-top:6px;">รายงานรวมข้อมูลผลงาน สำหรับ AI กรรมการ</div>
+      <div style="font-family:'Mitr',sans-serif;font-size:13px;color:#1F6FB2;margin-top:4px;">รักแม่...ไม่มีที่สิ้นสุด</div>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
+      <tr><td style="width:150px;padding:6px 0;color:#5B7083;">ไฟล์ภาพผลงาน</td><td style="padding:6px 0;font-weight:600;">${state.imgFile ? state.imgFile.name : "-"}</td></tr>
+      <tr><td style="padding:6px 0;color:#5B7083;">ไฟล์ข้อมูลประกอบ</td><td style="padding:6px 0;font-weight:600;">${state.docFile ? state.docFile.name+" ("+state.docMeta+")" : "-"}</td></tr>
+    </table>
+
+    <div style="font-family:'Mitr',sans-serif;font-weight:600;font-size:15px;margin-bottom:10px;">ภาพผลงานต้นฉบับ</div>
+    <div style="text-align:center;margin-bottom:22px;">
+      <img src="${state.imgDataUrl}" style="max-width:100%;max-height:520px;border:1px solid #DCE7F0;border-radius:10px;">
+    </div>
+
+    <div style="font-family:'Mitr',sans-serif;font-weight:600;font-size:15px;margin-bottom:10px;">Prompt / แนวคิดผลงาน (ข้อความที่ดึงจากไฟล์)</div>
+    <div style="font-size:12.5px;line-height:1.8;background:#F7FAFC;border:1px solid #DCE7F0;border-radius:10px;padding:16px;white-space:pre-wrap;margin-bottom:26px;">
+      ${docTextHTML}
+    </div>
+
+    <div style="font-family:'Mitr',sans-serif;font-weight:700;font-size:16px;border-top:2px solid #C9A227;padding-top:16px;margin-bottom:6px;">
+      เกณฑ์การให้คะแนน (รูบริก) — สำหรับ AI กรรมการใช้ประเมินผลงานนี้
+    </div>
+    <div style="font-size:12px;color:#5B7083;margin-bottom:6px;">ให้คะแนนแต่ละหัวข้อทีละ 0.5 ในช่วง 1–5 ตามระดับคำอธิบาย แล้วรวมเป็นคะแนนเต็ม 100 โดยอัตโนมัติ</div>
+    ${rubricRowsHTML}
+
+    <div style="font-family:'Mitr',sans-serif;font-weight:600;font-size:15px;margin:22px 0 10px;">ตารางสรุปสำหรับกรรมการ</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <tr style="background:#EAF4FC;">
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;font-weight:600;">หัวข้อประเมิน</td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;font-weight:600;text-align:center;">คะแนนเต็ม</td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;font-weight:600;text-align:center;">คะแนนที่ได้</td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;font-weight:600;">เหตุผลการประเมิน</td>
+      </tr>
+      ${summaryRows}
+      <tr style="background:#EAF4FC;">
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;font-weight:700;">รวม</td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;text-align:center;font-weight:700;">${totalMax}</td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;"></td>
+        <td style="border:1px solid #DCE7F0;padding:8px 10px;"></td>
+      </tr>
+    </table>
+  </div>`;
+}
+
+function buildTxt(){
+  let out = `AI Content Creator Challenge 2026 — รักแม่...ไม่มีที่สิ้นสุด\n`;
+  out += `รายงานรวมข้อมูลผลงาน สำหรับ AI กรรมการ\n${"=".repeat(50)}\n\n`;
+  out += `ไฟล์ภาพผลงาน: ${state.imgFile ? state.imgFile.name : "-"}\n`;
+  out += `ไฟล์ข้อมูลประกอบ: ${state.docFile ? state.docFile.name+" ("+state.docMeta+")" : "-"}\n\n`;
+  out += `--- Prompt / แนวคิดผลงาน (ข้อความจากไฟล์) ---\n`;
+  out += (state.docText || "(ไม่พบข้อความที่ดึงได้จากไฟล์)") + "\n\n";
+  out += `${"=".repeat(50)}\nเกณฑ์การให้คะแนน (รูบริก)\n${"=".repeat(50)}\n`;
+  RUBRIC.forEach(cat=>{
+    out += `\n${cat.title} (คะแนนเต็ม ${cat.max})\n`;
+    cat.levels.forEach(([lvl,desc])=>{ out += `  [${lvl}] ${desc}\n`; });
+  });
+  out += `\n--- ตารางสรุปสำหรับกรรมการ ---\n`;
+  RUBRIC.forEach(cat=>{ out += `${cat.title} : __ / ${cat.max}\n`; });
+  out += `รวม : __ / ${RUBRIC.reduce((s,c)=>s+c.max,0)}\n`;
+  return out;
+}
+
+let generatedPdfDoc=null, generatedTxt="";
+
+async function processNow(){
+  state.processed = true;
+  setProgress(15,"กำลังเตรียมรายงาน...");
+  const root = document.getElementById('reportRoot');
+  root.innerHTML = buildReportHTML();
+
+  const imgs = root.querySelectorAll('img');
+  await Promise.all(Array.from(imgs).map(img=> img.complete ? Promise.resolve() : new Promise(res=>{img.onload=res;img.onerror=res;})));
+  await new Promise(res=>setTimeout(res,150));
+  setProgress(45,"กำลังจัดหน้า PDF...");
+
+  try{
+    const canvas = await html2canvas(root, {scale:2, useCORS:true, backgroundColor:"#ffffff"});
+    setProgress(75,"กำลังสร้างไฟล์ PDF...");
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','mm','a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const pxToMm = pageW / canvas.width;
+    const pageHpx = Math.floor(pageH / pxToMm);
+
+    let sY=0, first=true;
+    const sliceCanvas = document.createElement('canvas');
+    const ctx = sliceCanvas.getContext('2d');
+    sliceCanvas.width = canvas.width;
+
+    while(sY < canvas.height){
+      const sliceH = Math.min(pageHpx, canvas.height - sY);
+      sliceCanvas.height = sliceH;
+      ctx.clearRect(0,0,sliceCanvas.width,sliceCanvas.height);
+      ctx.drawImage(canvas, 0, sY, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+      const imgData = sliceCanvas.toDataURL('image/jpeg',0.92);
+      if(!first) pdf.addPage();
+      pdf.addImage(imgData,'JPEG',0,0,pageW, sliceH*pxToMm);
+      first=false; sY += sliceH;
+    }
+
+    generatedPdfDoc = pdf;
+    generatedTxt = buildTxt();
+    setProgress(100,"เสร็จสมบูรณ์!");
+    document.getElementById('textPreview').value = state.docText || "(ไม่พบข้อความที่ดึงได้จากไฟล์)";
+    document.getElementById('resultCard').classList.add('show');
+    setTimeout(hideProgress, 500);
+    toast("ประมวลผลสำเร็จ พร้อมดาวน์โหลดแล้ว ✓");
+  }catch(err){
+    console.error(err);
+    hideProgress();
+    toast("เกิดข้อผิดพลาด: "+err.message);
+    state.processed=false;
+  }
+}
+
+document.getElementById('downloadPdfBtn').addEventListener('click', ()=>{
+  if(!generatedPdfDoc) return;
+  const base = (state.imgFile?.name || "ผลงาน").replace(/\.[^.]+$/,"");
+  generatedPdfDoc.save(`รายงานผลงาน_${base}.pdf`.replace(/\s+/g,""));
+});
+document.getElementById('downloadTxtBtn').addEventListener('click', ()=>{
+  if(!generatedTxt) return;
+  const base = (state.imgFile?.name || "ผลงาน").replace(/\.[^.]+$/,"");
+  const blob = new Blob([generatedTxt], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`รายงานผลงาน_${base}.txt`.replace(/\s+/g,"");
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
